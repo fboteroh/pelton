@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Turbina Pelton | CI3001 - Termofluidos 2 | Universidad EAFIT</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- KaTeX para renderizado matemático riguroso -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <!-- Fuente Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --eafit-navy: #002855;
+      --eafit-navy-dark: #001a38;
+      --eafit-cyan: #0284c7;
+      --eafit-amber: #d97706;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Sliders personalizados estilo laboratorio */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #cbd5e1;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #002855;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #0284c7;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #002855;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+    }
+    .canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ENCABEZADO INSTITUCIONAL -->
+  <header class="bg-[#002855] text-white shadow-lg border-b-4 border-amber-500">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <!-- Emblema técnico SVG -->
+        <div class="w-11 h-11 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
+          <svg class="w-7 h-7 text-amber-400" viewBox="0 0 36 36" fill="none">
+            <circle cx="18" cy="18" r="11" stroke="currentColor" stroke-width="2.2"/>
+            <circle cx="18" cy="18" r="3.5" fill="#38bdf8"/>
+            <path d="M18 3V7M18 29V33M3 18H7M29 18H33M7.4 7.4L10.2 10.2M25.8 25.8L28.6 28.6M28.6 7.4L25.8 10.2M10.2 25.8L7.4 28.6" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M4 29H15" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">
+              Laboratorio Virtual de Turbomáquinas
+            </span>
+            <span class="text-xs text-slate-300 font-medium">Universidad EAFIT • Escuela de Ciencias Aplicadas e Ingeniería</span>
+          </div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white mt-0.5">
+            Simulador Dinámico y Diseño Hidráulico de Turbina Pelton
+          </h1>
+          <p class="text-xs sm:text-sm text-sky-200 font-medium">
+            CI3001 - Termofluidos 2 | Ingeniería Mecánica
+          </p>
+        </div>
+      </div>
+
+      <!-- Barra de navegación entre modos de estudio -->
+      <nav class="flex flex-wrap gap-1.5 bg-[#001a38]/80 p-1.5 rounded-xl border border-white/10" role="tablist">
+        <button id="tab-btn-lab" onclick="switchTab('lab')" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-600 text-white shadow">
+          1. Laboratorio Virtual
+        </button>
+        <button id="tab-btn-curves" onclick="switchTab('curves')" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-white/10">
+          2. Triángulos y Curvas
+        </button>
+        <button id="tab-btn-theory" onclick="switchTab('theory')" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-white/10">
+          3. Teoría y Ecuaciones de Euler
+        </button>
+        <button id="tab-btn-challenges" onclick="switchTab('challenges')" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-white/10 flex items-center gap-1.5">
+          <span>4. Retos de Diseño</span>
+          <span id="challenge-badge" class="px-1.5 py-0.2 text-[10px] rounded-full bg-amber-500 text-slate-950 font-bold">0/3</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4">
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 1: LABORATORIO VIRTUAL (SIMULACIÓN DINÁMICA)                  -->
+    <!-- ===================================================================== -->
+    <section id="tab-lab" class="tab-panel space-y-4">
+      <!-- Barra superior de control de tiempo y presets rápidos -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-play-pause" onclick="togglePlayPause()" class="px-3.5 py-1.5 rounded-lg bg-[#002855] hover:bg-sky-800 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+            <span id="play-pause-icon">⏸</span>
+            <span id="play-pause-text">Pausar</span>
+          </button>
+          <button id="btn-slow-mo" onclick="toggleSlowMotion()" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+            <span>🐢</span>
+            <span id="slow-mo-text">Cámara Lenta (0.2x): OFF</span>
+          </button>
+          <div class="h-5 w-px bg-slate-300 hidden sm:block"></div>
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="chk-vectors" checked class="rounded text-[#002855] focus:ring-sky-500">
+            <span>Vectores de Velocidad</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none ml-2">
+            <input type="checkbox" id="chk-particles" checked class="rounded text-[#002855] focus:ring-sky-500">
+            <span>Partículas de Fluido</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none ml-2">
+            <input type="checkbox" id="chk-cv" checked class="rounded text-[#002855] focus:ring-sky-500">
+            <span>Volumen de Control (VC)</span>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-500">Puntos de Operación:</span>
+          <button onclick="setOptimalRPM()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition" title="Ajusta N para que u/V1 = 0.50 (máxima transferencia de cantidad de movimiento)">
+            Ajustar a η_máx (u/V₁ = 0.5)
+          </button>
+          <button onclick="setRunawayRPM()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm transition" title="Ajusta N donde w1 = 0 (u = V1), torque hidráulico nulo">
+            Simular Embalamiento (T = 0)
+          </button>
+          <button onclick="setLockedRotor()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition" title="Rotor frenado (N = 0 rpm): máximo torque de arranque">
+            Rotor Frenado (N = 0)
+          </button>
+        </div>
+      </div>
+
+      <!-- Alerta geométrica dinámica -->
+      <div id="geo-alert-banner" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs sm:text-sm text-amber-900 flex items-start gap-2.5">
+        <span class="text-base">⚠️</span>
+        <div id="geo-alert-text"></div>
+      </div>
+
+      <!-- Grid principal: Izquierda (Controles), Centro (2 Canvas sincronizados), Derecha (Telemetría) -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+        <!-- COLUMNA IZQUIERDA: PANEL DE CONTROL DE PARÁMETROS (3 cols) -->
+        <aside class="xl:col-span-3 bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-[#002855]">Parámetros de Operación y Diseño</h2>
+            <button onclick="resetDefaults()" class="text-xs text-sky-700 hover:underline font-semibold">Restablecer</button>
+          </div>
+
+          <!-- Slider 1: Altura Neta Hn -->
+          <div class="space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <label for="slider-Hn" class="font-semibold text-slate-700" title="Energía específica disponible a la entrada del inyector">Altura Neta ($H_n$)</label>
+              <span class="font-mono-num font-bold text-[#002855] bg-slate-100 px-2 py-0.5 rounded" id="val-Hn">120 m</span>
+            </div>
+            <input type="range" id="slider-Hn" min="10" max="500" step="1" value="120" oninput="onParamChange()">
+            <div class="flex justify-between text-[10px] text-slate-400">
+              <span>10 m (Microcentral)</span>
+              <span>500 m (Alta caída)</span>
+            </div>
+          </div>
+
+          <!-- Slider 2: Diámetro Primitivo D -->
+          <div class="space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <label for="slider-D" class="font-semibold text-slate-700" title="Diámetro de la circunferencia tangente al eje del chorro">Diámetro Primitivo ($D$)</label>
+              <span class="font-mono-num font-bold text-[#002855] bg-slate-100 px-2 py-0.5 rounded" id="val-D">0.80 m</span>
+            </div>
+            <input type="range" id="slider-D" min="0.30" max="2.00" step="0.02" value="0.80" oninput="onParamChange()">
+            <div class="flex justify-between text-[10px] text-slate-400">
+              <span>0.30 m</span>
+              <span>2.00 m</span>
+            </div>
+          </div>
+
+          <!-- Slider 3: Diámetro del Chorro d -->
+          <div class="space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <label for="slider-d" class="font-semibold text-slate-700" title="Controlado por la posición axial de la aguja o lanza (Spear Valve)">Diámetro del Chorro ($d$)</label>
+              <span class="font-mono-num font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200" id="val-d">0.060 m</span>
+            </div>
+            <input type="range" id="slider-d" min="0.020" max="0.150" step="0.002" value="0.060" oninput="onParamChange()">
+            <div class="flex justify-between text-[10px] text-slate-400">
+              <span>0.020 m (Aguja cerrada)</span>
+              <span>0.150 m (Plena carga)</span>
+            </div>
+          </div>
+
+          <!-- Slider 4: Velocidad Angular N (RPM) -->
+          <div class="space-y-1 pt-1 border-t border-slate-100">
+            <div class="flex justify-between items-center text-xs">
+              <label for="slider-N" class="font-semibold text-slate-700" title="Velocidad de rotación del eje de la turbina">Velocidad de Giro ($N$)</label>
+              <span class="font-mono-num font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200" id="val-N">568 rpm</span>
+            </div>
+            <input type="range" id="slider-N" min="0" max="2500" step="1" value="568" oninput="onParamChange()">
+            <div class="flex justify-between text-[10px] text-slate-400">
+              <span>0 rpm (Frenado)</span>
+              <span id="lbl-omega" class="font-mono-num text-slate-600">ω = 59.48 rad/s</span>
+              <span id="lbl-Nmax">2500 rpm</span>
+            </div>
+          </div>
+
+          <!-- Slider 5: Ángulo de deflexión beta2 -->
+          <div class="space-y-1 pt-1 border-t border-slate-100">
+            <div class="flex justify-between items-center text-xs">
+              <label for="slider-beta2" class="font-semibold text-slate-700" title="Ángulo total que gira el flujo relativo dentro de la cuchara (180° - ángulo de salida)">Ángulo de Deflexión ($\beta_2$)</label>
+              <span class="font-mono-num font-bold text-[#002855] bg-slate-100 px-2 py-0.5 rounded" id="val-beta2">165°</span>
+            </div>
+            <input type="range" id="slider-beta2" min="150" max="175" step="1" value="165" oninput="onParamChange()">
+            <p class="text-[11px] text-slate-500 leading-tight">
+              Nota: Se limita a $165^\circ\text{–}170^\circ$ (no $180^\circ$) para evitar que el chorro saliente golpee el dorso del cangilón siguiente.
+            </p>
+          </div>
+
+          <!-- Slider 6: Coeficiente de velocidad de tobera Cv -->
+          <div class="space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <label for="slider-Cv" class="font-semibold text-slate-700" title="Pérdidas por fricción en el inyector: V1 = Cv * sqrt(2gHn)">Coef. de Tobera ($C_v$)</label>
+              <span class="font-mono-num font-bold text-[#002855] bg-slate-100 px-2 py-0.5 rounded" id="val-Cv">0.98</span>
+            </div>
+            <input type="range" id="slider-Cv" min="0.95" max="1.00" step="0.005" value="0.98" oninput="onParamChange()">
+          </div>
+
+          <!-- Slider 7: Factor de fricción en cangilón k -->
+          <div class="space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <label for="slider-k" class="font-semibold text-slate-700" title="Relación de velocidades relativas w2 / w1 por fricción superficial en la cuchara">Factor Fricción Cangilón ($k$)</label>
+              <span class="font-mono-num font-bold text-[#002855] bg-slate-100 px-2 py-0.5 rounded" id="val-k">0.92</span>
+            </div>
+            <input type="range" id="slider-k" min="0.80" max="1.00" step="0.01" value="0.92" oninput="onParamChange()">
+          </div>
+        </aside>
+
+        <!-- COLUMNA CENTRAL: DOS LIENZOS SINCRONIZADOS (6 cols) -->
+        <div class="xl:col-span-6 space-y-4">
+          <!-- CANVAS 1: VISTA GLOBAL DEL RODETE Y CHORRO -->
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-slate-800 text-white px-4 py-2 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse"></span>
+                <h3 class="text-xs sm:text-sm font-bold tracking-wide">VISTA 1: Conjunto Rodete Pelton, Inyector y Aguja (Marco Absoluto)</h3>
+              </div>
+              <span id="badge-buckets" class="text-[11px] font-mono-num bg-slate-700 px-2 py-0.5 rounded text-sky-200">Z = 22 cangilones</span>
+            </div>
+            <div class="canvas-container h-[310px] sm:h-[340px] bg-slate-950">
+              <canvas id="canvas-global"></canvas>
+            </div>
+          </div>
+
+          <!-- CANVAS 2: VISTA DETALLADA DEL CANGILÓN (VOLUMEN DE CONTROL Y TRIÁNGULOS DE VELOCIDAD) -->
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-[#002855] text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                <h3 class="text-xs sm:text-sm font-bold tracking-wide">VISTA 2: Detalle del Cangilón, Volumen de Control y Triángulos de Velocidad</h3>
+              </div>
+              <span class="text-[11px] text-sky-200">Corte transversal en plano medio de doble cuchara (Splitter)</span>
+            </div>
+            <div class="canvas-container h-[320px] sm:h-[350px] bg-slate-900">
+              <canvas id="canvas-bucket"></canvas>
+            </div>
+            <!-- Leyenda de vectores -->
+            <div class="bg-slate-50 border-t border-slate-200 px-3 py-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-medium text-slate-700">
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 bg-sky-400 inline-block rounded"></span> $\vec{V}_1$: Vel. absoluta chorro</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 bg-amber-400 inline-block rounded"></span> $\vec{u}$: Vel. tangencial cangilón</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 bg-emerald-400 inline-block rounded"></span> $\vec{w}_1$: Vel. relativa entrada</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 bg-teal-300 inline-block rounded"></span> $\vec{w}_2$: Vel. relativa salida</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 bg-purple-400 inline-block rounded"></span> $\vec{V}_2$: Vel. absoluta salida</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 bg-rose-500 inline-block rounded"></span> $\vec{F}_x$: Fuerza hidrodinámica</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: TELEMETRÍA Y CÁLCULOS FÍSICOS EN TIEMPO REAL (3 cols) -->
+        <aside class="xl:col-span-3 bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3.5">
+          <div class="border-b border-slate-200 pb-2">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-[#002855]">Telemetría Hidráulica y Mecánica</h2>
+            <p class="text-[11px] text-slate-500">Flujo estacionario en marco móvil ($\rho = 1000\text{ kg/m}^3$, $g = 9.81\text{ m/s}^2$)</p>
+          </div>
+
+          <!-- Indicador visual de relación cinemática phi = u / V1 -->
+          <div class="bg-slate-50 rounded-lg p-3 border border-slate-200 space-y-2">
+            <div class="flex justify-between items-baseline">
+              <span class="text-xs font-bold text-slate-700">Relación Cinemática ($\phi = u/V_1$)</span>
+              <span id="out-phi" class="font-mono-num text-base font-extrabold text-[#002855]">0.500</span>
+            </div>
+            <div class="relative w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+              <!-- Zona óptima 0.45 - 0.50 -->
+              <div class="absolute top-0 bottom-0 bg-emerald-400/50 border-x border-emerald-600" style="left: 45%; width: 5%;" title="Zona de máxima eficiencia (0.45 - 0.50)"></div>
+              <div id="phi-bar" class="h-full bg-[#002855] transition-all duration-75" style="width: 50%;"></div>
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-500 font-mono-num">
+              <span>0.0 (Frenado)</span>
+              <span class="text-emerald-700 font-bold">Óptimo ~0.48</span>
+              <span>1.0 (Embalamiento)</span>
+            </div>
+            <div id="phi-status-text" class="text-[11px] font-semibold text-emerald-700">
+              Operación en punto óptimo de transferencia energética.
+            </div>
+          </div>
+
+          <!-- Tarjetas de magnitudes principales -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-sky-50/70 border border-sky-200 rounded-lg p-2.5">
+              <div class="text-[11px] font-semibold text-sky-900">Vel. Chorro ($V_1$)</div>
+              <div id="out-V1" class="font-mono-num text-base font-bold text-sky-950 mt-0.5">47.55 m/s</div>
+              <div class="text-[10px] text-sky-700 font-mono-num" id="out-w1">w₁ = 23.77 m/s</div>
+            </div>
+
+            <div class="bg-amber-50/70 border border-amber-200 rounded-lg p-2.5">
+              <div class="text-[11px] font-semibold text-amber-900">Vel. Tangencial ($u$)</div>
+              <div id="out-u" class="font-mono-num text-base font-bold text-amber-950 mt-0.5">23.79 m/s</div>
+              <div class="text-[10px] text-amber-700 font-mono-num" id="out-V2">V₂ = 6.22 m/s</div>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+              <div class="text-[11px] font-semibold text-slate-600">Caudal ($Q$)</div>
+              <div id="out-Q" class="font-mono-num text-sm font-bold text-slate-900 mt-0.5">0.1344 m³/s</div>
+              <div id="out-QL" class="text-[10px] font-mono-num text-slate-500">134.4 L/s</div>
+            </div>
+
+            <div class="bg-rose-50/70 border border-rose-200 rounded-lg p-2.5">
+              <div class="text-[11px] font-semibold text-rose-900">Fuerza Tangencial ($F_x$)</div>
+              <div id="out-Fx" class="font-mono-num text-sm font-bold text-rose-950 mt-0.5">6,026 N</div>
+              <div id="out-Fx-kN" class="text-[10px] font-mono-num text-rose-700">6.03 kN</div>
+            </div>
+          </div>
+
+          <!-- Torque, Potencias y Eficiencia -->
+          <div class="space-y-2 pt-1 border-t border-slate-200">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-600 font-medium">Torque Hidráulico ($T$):</span>
+              <span id="out-T" class="font-mono-num font-bold text-slate-900">2,410.4 N·m</span>
+            </div>
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-600 font-medium">Potencia Hidráulica ($P_{hid}$):</span>
+              <span id="out-Phid" class="font-mono-num font-bold text-sky-800">158.25 kW</span>
+            </div>
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-600 font-medium">Potencia en el Eje ($P_{eje}$):</span>
+              <span id="out-Peje" class="font-mono-num font-bold text-emerald-700">143.37 kW</span>
+            </div>
+
+            <!-- Eficiencia hidráulica destacada -->
+            <div class="bg-[#002855] text-white rounded-lg p-3 mt-2">
+              <div class="flex justify-between items-center">
+                <span class="text-xs font-semibold text-sky-200">Eficiencia Hidráulica ($\eta_h$)</span>
+                <span id="out-eta" class="font-mono-num text-xl font-extrabold text-amber-400">90.6 %</span>
+              </div>
+              <div class="w-full h-2 bg-white/15 rounded-full mt-2 overflow-hidden">
+                <div id="eta-bar" class="h-full bg-amber-400 transition-all duration-75" style="width: 90.6%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Parámetros de Diseño Geométrico -->
+          <div class="bg-slate-50 rounded-lg p-3 border border-slate-200 space-y-1.5 text-xs">
+            <div class="font-bold text-[#002855] uppercase text-[11px] tracking-wide">Criterios Geométricos</div>
+            <div class="flex justify-between">
+              <span class="text-slate-600">Relación de aspecto ($D/d$):</span>
+              <span id="out-Dd" class="font-mono-num font-bold text-slate-900">13.33</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-600">Cangilones recomendados ($Z$):</span>
+              <span id="out-Z" class="font-mono-num font-bold text-slate-900">22</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-600">Velocidad específica ($n_s$):</span>
+              <span id="out-ns" class="font-mono-num font-bold text-slate-900">18.4</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 2: ANÁLISIS DE TRIÁNGULOS DE VELOCIDAD Y CURVAS CARACTERÍSTICAS-->
+    <!-- ===================================================================== -->
+    <section id="tab-curves" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-[#002855]">Curvas Características de Desempeño de la Turbina Pelton</h2>
+          <p class="text-xs sm:text-sm text-slate-600">
+            Comportamiento de Potencia ($P_{eje}$), Torque ($T$), Eficiencia ($\eta_h$) y Fuerza ($F_x$) al variar la velocidad de giro ($N$) manteniendo constantes $H_n$, $D$, $d$, $\beta_2$, $C_v$ y $k$.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="text-xs font-semibold text-slate-600">Eje Horizontal:</span>
+          <select id="select-xaxis" onchange="drawCharacteristicCurves()" class="text-xs sm:text-sm font-semibold bg-slate-100 border border-slate-300 rounded-lg px-3 py-1.5 text-slate-800">
+            <option value="phi">Relación Cinemática φ = u / V₁</option>
+            <option value="rpm">Velocidad de Rotación N (RPM)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Gráfica 1: Eficiencia Hidráulica y Potencia en el Eje -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-[#002855]">Eficiencia Hidráulica ($\eta_h$) y Potencia Mecánica ($P_{eje}$)</h3>
+            <span class="text-xs font-mono-num text-emerald-700 font-semibold">Parábola de Euler</span>
+          </div>
+          <div class="canvas-container h-[310px] bg-slate-50 rounded-lg border border-slate-200">
+            <canvas id="canvas-curve-power"></canvas>
+          </div>
+          <p class="text-xs text-slate-600 mt-2.5 leading-relaxed">
+            <strong>Interpretación física:</strong> Tanto la potencia $P_{eje}$ como la eficiencia $\eta_h$ siguen una relación parabólica con $\phi = u/V_1$. Son nulas en $\phi = 0$ (rotor frenado, $u=0$) y en $\phi = 1$ (embalamiento, $u=V_1$, sin velocidad relativa $w_1=0$), alcanzando su máximo teórico en $\phi = 0.50$. Para $\phi > 1$ el cangilón se aleja más rápido que el chorro y no hay transferencia ($F_x = 0$).
+          </p>
+        </div>
+
+        <!-- Gráfica 2: Torque Hidráulico y Fuerza Tangencial -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-[#002855]">Torque Hidráulico ($T$) y Fuerza Tangencial ($F_x$)</h3>
+            <span class="text-xs font-mono-num text-rose-700 font-semibold">Relación Lineal Decreciente</span>
+          </div>
+          <div class="canvas-container h-[310px] bg-slate-50 rounded-lg border border-slate-200">
+            <canvas id="canvas-curve-torque"></canvas>
+          </div>
+          <p class="text-xs text-slate-600 mt-2.5 leading-relaxed">
+            <strong>Interpretación física:</strong> La fuerza $F_x = \rho Q (V_1 - u)(1 - k\cos\beta_2)$ y el torque $T = F_x R$ decrecen linealmente con la velocidad angular. El torque máximo ocurre en el arranque ($N = 0$, $T_{máx} = 2 T_{opt}$), lo que otorga a la Pelton un excelente par de arranque.
+          </p>
+        </div>
+      </div>
+
+      <!-- Polígono cerrado de triángulos de velocidad superpuestos (Entrada vs Salida) -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-[#002855]">Diagrama Polar / Polígono Vectorial de Entrada y Salida (A Escala Exacta)</h3>
+            <p class="text-xs text-slate-500">Visualización directa de las ecuaciones vectoriales $\vec{V}_1 = \vec{u} + \vec{w}_1$ y $\vec{V}_2 = \vec{u} + \vec{w}_2$</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-semibold text-slate-700">Probar $\phi = u/V_1$ aquí:</label>
+            <input type="range" id="slider-N-tab2" min="0" max="2500" step="1" value="568" class="w-40" oninput="syncRPMFromTab2(this.value)">
+            <span id="val-phi-tab2" class="font-mono-num text-xs font-bold bg-slate-100 px-2 py-1 rounded">φ = 0.50</span>
+          </div>
+        </div>
+        <div class="canvas-container h-[240px] bg-slate-900 rounded-lg">
+          <canvas id="canvas-triangles-detail"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 3: FUNDAMENTOS TEÓRICOS Y ECUACIONES DE EULER                 -->
+    <!-- ===================================================================== -->
+    <section id="tab-theory" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-7 max-w-5xl mx-auto space-y-6">
+        <div class="border-b border-slate-200 pb-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-700">Marco Teórico • CI3001 - Termofluidos 2</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-[#002855] mt-1">
+            Análisis Hidrodinámico de la Turbina Pelton mediante Volumen de Control Móvil
+          </h2>
+          <p class="text-sm text-slate-600 mt-1">
+            Aplicación del Teorema de Transporte de Reynolds (conservación de la masa y cantidad de movimiento lineal/angular) a una turbomáquina hidráulica de acción (impulso).
+          </p>
+        </div>
+
+        <!-- Sección 3.1 -->
+        <div class="space-y-2.5">
+          <h3 class="text-base sm:text-lg font-bold text-[#002855] flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-[#002855] text-white text-xs flex items-center justify-center">1</span>
+            Principio de Funcionamiento: Turbina de Acción
+          </h3>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            A diferencia de las turbinas de reacción (Francis o Kaplan), en una turbina <strong>Pelton</strong> toda la energía potencial y de presión disponible en la altura neta $H_n$ se transforma en <strong>energía cinética</strong> en el inyector (tobera con aguja reguladora), descargando a la presión atmosférica ($p_1 = p_2 = p_{\text{atm}}$). Por tanto, el grado de reacción es nulo ($R = 0$) y el flujo a través de los cangilones ocurre como un chorro libre sin variación de presión estática.
+          </p>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-center overflow-x-auto">
+            $$V_1 = C_v \sqrt{2 g H_n} \qquad ; \qquad Q = A_j V_1 = \frac{\pi d^2}{4} V_1$$
+          </div>
+          <p class="text-xs text-slate-500">
+            Donde $C_v \in [0.97, 0.99]$ es el coeficiente de velocidad de la tobera que contempla las pérdidas por fricción viscosa en el inyector.
+          </p>
+        </div>
+
+        <!-- Sección 3.2 -->
+        <div class="space-y-2.5">
+          <h3 class="text-base sm:text-lg font-bold text-[#002855] flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-[#002855] text-white text-xs flex items-center justify-center">2</span>
+            Cantidad de Movimiento en Volumen de Control Móvil
+          </h3>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            Consideremos un volumen de control inercial que engloba el tren continuo de cangilones que interceptan el chorro con velocidad tangencial constante $u = \omega R = \omega \frac{D}{2}$. El flujo másico que entra al volumen de control es $\dot{m} = \rho Q$. En la dirección tangencial ($x$):
+          </p>
+          <ul class="list-disc list-inside text-sm text-slate-700 space-y-1 pl-2">
+            <li><strong>Entrada (1):</strong> El chorro incide tangencialmente, por lo que $V_{1x} = V_1$, y la velocidad relativa respecto al cangilón es $w_1 = V_1 - u$.</li>
+            <li><strong>Salida (2):</strong> La arista divisoria (<em>splitter</em>) divide el chorro simétricamente en dos mitades ($\dot{m}/2$ por cada cuchara), anulando el empuje axial. Cada mitad es deflectada un ángulo $\beta_2$ respecto a la dirección inicial. Debido a la fricción superficial en el cangilón, $w_2 = k \, w_1$ (con $k \le 1$).</li>
+          </ul>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-center overflow-x-auto">
+            $$V_{2x} = u + w_2 \cos\beta_2 = u + k (V_1 - u)\cos\beta_2$$
+          </div>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            Aplicando la ecuación integral de cantidad de movimiento lineal en régimen permanente ($\sum F_x = \dot{m}(V_{2x} - V_{1x})$), la fuerza ejercida por el fluido sobre los cangilones es:
+          </p>
+          <div class="bg-sky-50 border border-sky-200 rounded-lg p-3.5 text-center overflow-x-auto">
+            $$F_x = \rho Q (V_{1x} - V_{2x}) = \rho Q (V_1 - u)(1 - k \cos\beta_2)$$
+          </div>
+        </div>
+
+        <!-- Sección 3.3 -->
+        <div class="space-y-2.5">
+          <h3 class="text-base sm:text-lg font-bold text-[#002855] flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-[#002855] text-white text-xs flex items-center justify-center">3</span>
+            Ecuación de Euler de las Turbomáquinas y Eficiencia Hidráulica
+          </h3>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            El torque hidráulico transmitido al eje es $T = F_x \cdot R$, y la potencia mecánica transferida al rodete es $P_{\text{eje}} = T \cdot \omega = F_x \cdot u$:
+          </p>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-center overflow-x-auto">
+            $$P_{\text{eje}} = \rho Q u (V_1 - u)(1 - k \cos\beta_2)$$
+          </div>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            Dividiendo entre la potencia hidráulica neta disponible ($P_{\text{hid}} = \rho g Q H_n$) y definiendo la relación cinemática $\phi = \frac{u}{V_1}$, obtenemos la eficiencia hidráulica del rodete:
+          </p>
+          <div class="bg-amber-50 border border-amber-200 rounded-lg p-3.5 text-center overflow-x-auto">
+            $$\eta_h = \frac{P_{\text{eje}}}{P_{\text{hid}}} = 2 \, C_v^2 \, \phi (1 - \phi)(1 - k \cos\beta_2)$$
+          </div>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            Derivando $\eta_h$ respecto a $\phi$ e igualando a cero ($\frac{d\eta_h}{d\phi} = 0$), se demuestra que la <strong>condición de máxima eficiencia</strong> ocurre cuando:
+          </p>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-center overflow-x-auto">
+            $$\phi_{\text{ópt}} = \frac{u}{V_1} = \frac{1}{2} = 0.50 \quad \Longrightarrow \quad \eta_{h,\text{máx}} = \frac{1}{2} C_v^2 (1 - k \cos\beta_2)$$
+          </div>
+          <p class="text-xs text-slate-600">
+            En la práctica industrial, debido a pérdidas por ventilación y salpicadura entre cangilones, el óptimo real se sitúa alrededor de $\phi \approx 0.46\text{ – }0.48$.
+          </p>
+        </div>
+
+        <!-- Sección 3.4 -->
+        <div class="space-y-2.5">
+          <h3 class="text-base sm:text-lg font-bold text-[#002855] flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-[#002855] text-white text-xs flex items-center justify-center">4</span>
+            Criterios de Diseño Geométrico
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm">
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+              <div class="font-bold text-[#002855] mb-1">Relación de Diámetros ($D/d$)</div>
+              <p class="text-slate-600">Debe mantenerse en el rango $10 \le D/d \le 20$ (típicamente $12\text{–}16$). Si $D/d < 10$, los cangilones son demasiado grandes respecto al rodete y ocurre interferencia del chorro.</p>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+              <div class="font-bold text-[#002855] mb-1">Número de Cangilones ($Z$)</div>
+              <p class="text-slate-600">Según la correlación empírica de Taygun: $Z \approx \frac{D}{2d} + 15$ (usualmente entre $18$ y $26$ cangilones) para garantizar que ninguna partícula del chorro pase sin ser interceptada.</p>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+              <div class="font-bold text-[#002855] mb-1">Ángulo de Deflexión ($\beta_2$)</div>
+              <p class="text-slate-600">Típicamente $\beta_2 = 165^\circ\text{ a }170^\circ$ (ángulo de salida de $10^\circ\text{ a }15^\circ$). Un ángulo de $180^\circ$ maximizaría $(1 - \cos\beta_2) = 2$, pero el agua saliente frenaría el cangilón posterior.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 4: RETOS DE DISEÑO (MODO EVALUACIÓN FORMATIVA)                -->
+    <!-- ===================================================================== -->
+    <section id="tab-challenges" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Evaluación Formativa • Ingeniería Mecánica EAFIT</span>
+            <h2 class="text-lg font-extrabold text-[#002855]">Retos de Diseño y Operación de Turbinas Pelton</h2>
+            <p class="text-xs sm:text-sm text-slate-600">
+              Ajusta los controles del simulador en la Pestaña 1 (o usa los botones de carga de escenario) y verifica si tu diseño cumple los criterios de ingeniería.
+            </p>
+          </div>
+          <div class="bg-slate-100 px-3.5 py-2 rounded-lg border border-slate-200 text-right">
+            <div class="text-[11px] font-semibold text-slate-500">Progreso del Estudiante</div>
+            <div id="challenges-progress-text" class="text-sm font-extrabold text-[#002855]">0 de 3 retos completados</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
+          <!-- RETO 1 -->
+          <div id="card-challenge-1" class="rounded-xl border-2 border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#002855] text-white">Reto 1: Punto Óptimo</span>
+                <span id="status-c1" class="text-xs font-bold text-slate-500">Pendiente</span>
+              </div>
+              <h3 class="text-sm font-bold text-slate-900">Maximización de Eficiencia en Central Andina</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Una microcentral hidroeléctrica en Antioquia opera con una altura neta fija de <strong>$H_n = 200\text{ m}$</strong>, rodete de <strong>$D = 1.00\text{ m}$</strong> y chorro de <strong>$d = 0.080\text{ m}$</strong> ($C_v = 0.98$, $k = 0.92$, $\beta_2 = 165^\circ$).
+              </p>
+              <div class="bg-white rounded-lg p-2.5 border border-slate-200 text-xs space-y-1">
+                <div class="font-semibold text-slate-800">Objetivo de diseño:</div>
+                <ul class="list-disc list-inside text-slate-600 space-y-0.5">
+                  <li>Ajustar $H_n = 200\text{ m}$, $D = 1.00\text{ m}$, $d = 0.080\text{ m}$.</li>
+                  <li>Encontrar la velocidad $N$ (RPM) tal que $\eta_h \ge 90.0\%$ ($\phi \in [0.48, 0.52]$).</li>
+                </ul>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="loadChallengePreset(1)" class="flex-1 py-2 px-3 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold transition">
+                Cargar Datos en Lab
+              </button>
+              <button onclick="verifyChallenge(1)" class="flex-1 py-2 px-3 rounded-lg bg-[#002855] hover:bg-sky-800 text-white text-xs font-semibold transition">
+                Verificar Diseño
+              </button>
+            </div>
+          </div>
+
+          <!-- RETO 2 -->
+          <div id="card-challenge-2" class="rounded-xl border-2 border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#002855] text-white">Reto 2: Acoplamiento Síncrono</span>
+                <span id="status-c2" class="text-xs font-bold text-slate-500">Pendiente</span>
+              </div>
+              <h3 class="text-sm font-bold text-slate-900">Dimensionamiento para Generador de 60 Hz (Colombia)</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Para acoplar directamente la turbina a un generador síncrono de <strong>6 polos</strong> en la red eléctrica colombiana ($f = 60\text{ Hz}$), la velocidad debe ser exactamente <strong>$N = 1200\text{ rpm}$</strong> bajo un salto de <strong>$H_n = 180\text{ m}$</strong> ($C_v = 0.98$).
+              </p>
+              <div class="bg-white rounded-lg p-2.5 border border-slate-200 text-xs space-y-1">
+                <div class="font-semibold text-slate-800">Objetivo de diseño:</div>
+                <ul class="list-disc list-inside text-slate-600 space-y-0.5">
+                  <li>Fijar $H_n = 180\text{ m}$ y $N = 1200\text{ rpm}$.</li>
+                  <li>Dimensionar el diámetro primitivo $D$ para operar cerca del óptimo ($\phi \in [0.46, 0.51]$) y elegir $d$ tal que $12 \le D/d \le 16$.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="loadChallengePreset(2)" class="flex-1 py-2 px-3 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold transition">
+                Cargar Datos en Lab
+              </button>
+              <button onclick="verifyChallenge(2)" class="flex-1 py-2 px-3 rounded-lg bg-[#002855] hover:bg-sky-800 text-white text-xs font-semibold transition">
+                Verificar Diseño
+              </button>
+            </div>
+          </div>
+
+          <!-- RETO 3 -->
+          <div id="card-challenge-3" class="rounded-xl border-2 border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#002855] text-white">Reto 3: Potencia Nominal</span>
+                <span id="status-c3" class="text-xs font-bold text-slate-500">Pendiente</span>
+              </div>
+              <h3 class="text-sm font-bold text-slate-900">Regulación de Caudal por Aguja (Spear Valve)</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Con una altura neta de <strong>$H_n = 250\text{ m}$</strong> y un rodete de <strong>$D = 1.20\text{ m}$</strong> ($C_v = 0.98$, $k = 0.92$, $\beta_2 = 165^\circ$), se requiere entregar una potencia mecánica en el eje de al menos <strong>$P_{\text{eje}} \ge 500\text{ kW}$</strong> manteniendo alta eficiencia.
+              </p>
+              <div class="bg-white rounded-lg p-2.5 border border-slate-200 text-xs space-y-1">
+                <div class="font-semibold text-slate-800">Objetivo de diseño:</div>
+                <ul class="list-disc list-inside text-slate-600 space-y-0.5">
+                  <li>Fijar $H_n = 250\text{ m}$ y $D = 1.20\text{ m}$.</li>
+                  <li>Ajustar $d$ y $N$ para lograr $P_{\text{eje}} \ge 500\text{ kW}$, $\eta_h \ge 89\%$ y relación geométrica segura $D/d \ge 11$.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="loadChallengePreset(3)" class="flex-1 py-2 px-3 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold transition">
+                Cargar Datos en Lab
+              </button>
+              <button onclick="verifyChallenge(3)" class="flex-1 py-2 px-3 rounded-lg bg-[#002855] hover:bg-sky-800 text-white text-xs font-semibold transition">
+                Verificar Diseño
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Caja de retroalimentación del reto (reemplaza alert()) -->
+        <div id="challenge-feedback" class="hidden mt-4 rounded-xl p-4 border text-xs sm:text-sm"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="bg-slate-900 text-slate-400 text-xs py-3 px-6 border-t border-slate-800 mt-auto">
+    <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+      <span>Universidad EAFIT • Departamento de Ingeniería Mecánica • Asignatura CI3001 - Termofluidos 2</span>
+      <span>Modelo físico basado en Ecuación de Euler y Volumen de Control Móvil (SI)</span>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA DE SIMULACIÓN FÍSICA, RENDERIZADO 2D Y PEDAGOGÍA               -->
+  <!-- ===================================================================== -->
+  <script>
+    // Constantes físicas en el Sistema Internacional (SI)
+    const RHO = 1000.0; // Densidad del agua [kg/m^3]
+    const G = 9.81;     // Aceleración gravitacional [m/s^2]
+
+    // Estado global del simulador
+    const state = {
+      Hn: 120,          // Altura neta [m]
+      D: 0.80,          // Diámetro primitivo del rodete [m]
+      d: 0.060,         // Diámetro del chorro [m]
+      N: 568,           // Velocidad angular [rpm]
+      beta2Deg: 165,    // Ángulo de deflexión [grados]
+      Cv: 0.98,         // Coeficiente de velocidad de tobera [-]
+      k: 0.92,          // Factor de fricción en el cangilón [-]
+
+      // Estado de animación
+      isPlaying: true,
+      slowMotion: false,
+      wheelAngle: 0,    // Ángulo actual del rodete [rad]
+      jetPhase: 0,      // Fase visual de partículas en el chorro
+      particles: [],    // Partículas de agua animadas
+      lastTimestamp: 0,
+
+      // Retos completados
+      completedChallenges: new Set()
+    };
+
+    // Resultados físicos calculados en tiempo real
+    const metrics = {
+      V1: 0,
+      Q: 0,
+      omega: 0,
+      u: 0,
+      phi: 0,
+      w1: 0,
+      w2: 0,
+      V2x: 0,
+      V2y: 0,
+      V2: 0,
+      Fx: 0,
+      T: 0,
+      Phid: 0,
+      Peje: 0,
+      eta: 0,
+      ratioDd: 0,
+      Z: 22,
+      ns: 0
+    };
+
+    // Referencias a los Canvas
+    let canvasGlobal, ctxGlobal;
+    let canvasBucket, ctxBucket;
+
+    /**
+     * Inicialización al cargar la ventana
+     */
+    window.onload = function () {
+      canvasGlobal = document.getElementById('canvas-global');
+      ctxGlobal = canvasGlobal.getContext('2d');
+      canvasBucket = document.getElementById('canvas-bucket');
+      ctxBucket = canvasBucket.getContext('2d');
+
+      // Renderizar ecuaciones matemáticas con KaTeX
+      renderMath(document.body);
+
+      // Inicializar partículas de fluido
+      initParticles();
+
+      // Calcular física inicial y ajustar tamaños de canvas
+      recalculatePhysics();
+      resizeAllCanvases();
+
+      window.addEventListener('resize', () => {
+        resizeAllCanvases();
+      });
+
+      // Iniciar bucle de animación 60 FPS
+      requestAnimationFrame(animationLoop);
+    };
+
+    /**
+     * Renderiza LaTeX (KaTeX) dentro de un elemento; reutilizable para contenido dinámico
+     */
+    function renderMath(el) {
+      if (typeof renderMathInElement !== 'function') return;
+      renderMathInElement(el, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false }
+        ],
+        throwOnError: false
+      });
+    }
+
+    /**
+     * Ajusta el máximo de los sliders de N según la velocidad de embalamiento actual,
+     * para que los botones de óptimo/embalamiento nunca se saturen sin aviso.
+     */
+    function updateNSliderMax() {
+      const R = state.D / 2.0;
+      const NRun = (metrics.V1 / R) * 60 / (2 * Math.PI);
+      const maxN = Math.max(2500, Math.ceil((NRun * 1.15) / 100) * 100);
+      ['slider-N', 'slider-N-tab2'].forEach(id => {
+        const sl = document.getElementById(id);
+        if (sl) sl.max = maxN;
+      });
+      if (state.N > maxN) state.N = maxN;
+      document.getElementById('slider-N').value = state.N;
+      const tab2 = document.getElementById('slider-N-tab2');
+      if (tab2) tab2.value = state.N;
+      const lbl = document.getElementById('lbl-Nmax');
+      if (lbl) lbl.textContent = `${maxN} rpm`;
+    }
+
+    /**
+     * Ajusta la resolución interna de todos los canvas visibles al tamaño de su contenedor
+     */
+    function resizeAllCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const ids = ['canvas-global', 'canvas-bucket', 'canvas-curve-power', 'canvas-curve-torque', 'canvas-triangles-detail'];
+      ids.forEach(id => {
+        const c = document.getElementById(id);
+        if (!c || !c.parentElement) return;
+        const rect = c.parentElement.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          c.width = Math.floor(rect.width * dpr);
+          c.height = Math.floor(rect.height * dpr);
+          const ctx = c.getContext('2d');
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      });
+
+      // Si estamos en la pestaña 2, redibujar gráficas estáticas
+      if (!document.getElementById('tab-curves').classList.contains('hidden')) {
+        drawCharacteristicCurves();
+        drawDetailTrianglesTab2();
+      }
+    }
+
+    /**
+     * Cambio de pestaña de navegación
+     */
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('bg-sky-600', 'text-white', 'shadow');
+        b.classList.add('text-slate-300');
+      });
+
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      activeBtn.classList.add('bg-sky-600', 'text-white', 'shadow');
+      activeBtn.classList.remove('text-slate-300');
+
+      setTimeout(() => {
+        resizeAllCanvases();
+        if (tabName === 'curves') {
+          document.getElementById('slider-N-tab2').value = state.N;
+          document.getElementById('val-phi-tab2').textContent = `φ = ${metrics.phi.toFixed(2)}`;
+          drawCharacteristicCurves();
+          drawDetailTrianglesTab2();
+        }
+      }, 20);
+    }
+
+    /**
+     * Lectura de sliders y actualización de estado
+     */
+    function onParamChange() {
+      state.Hn = parseFloat(document.getElementById('slider-Hn').value);
+      state.D = parseFloat(document.getElementById('slider-D').value);
+      state.d = parseFloat(document.getElementById('slider-d').value);
+      state.N = parseFloat(document.getElementById('slider-N').value);
+      state.beta2Deg = parseFloat(document.getElementById('slider-beta2').value);
+      state.Cv = parseFloat(document.getElementById('slider-Cv').value);
+      state.k = parseFloat(document.getElementById('slider-k').value);
+
+      recalculatePhysics();
+    }
+
+    function syncRPMFromTab2(val) {
+      state.N = parseFloat(val);
+      document.getElementById('slider-N').value = state.N;
+      recalculatePhysics();
+      document.getElementById('val-phi-tab2').textContent = `φ = ${metrics.phi.toFixed(2)}`;
+      drawCharacteristicCurves();
+      drawDetailTrianglesTab2();
+    }
+
+    /**
+     * Cálculo físico riguroso en tiempo real
+     */
+    function recalculatePhysics() {
+      // 1. Velocidad absoluta del chorro a la salida de la tobera
+      metrics.V1 = state.Cv * Math.sqrt(2 * G * state.Hn);
+
+      // 2. Caudal volumétrico
+      const areaJet = (Math.PI * Math.pow(state.d, 2)) / 4.0;
+      metrics.Q = areaJet * metrics.V1;
+
+      // Ajustar rango del slider de N al embalamiento actual (evita saturación silenciosa)
+      updateNSliderMax();
+
+      // 3. Velocidad angular y velocidad tangencial del cangilón en diámetro primitivo
+      metrics.omega = (2 * Math.PI * state.N) / 60.0;
+      const R = state.D / 2.0;
+      metrics.u = metrics.omega * R;
+
+      // 4. Relación cinemática phi = u / V1
+      metrics.phi = metrics.V1 > 0 ? metrics.u / metrics.V1 : 0;
+
+      // 5. Triángulo de velocidades (entrada y salida en marco móvil y absoluto)
+      const beta2Rad = (state.beta2Deg * Math.PI) / 180.0;
+      // Si u >= V1 el cangilón se aleja más rápido que el chorro: no hay interacción (w1 = 0, F = 0)
+      metrics.w1 = Math.max(0, metrics.V1 - metrics.u);
+      metrics.w2 = state.k * metrics.w1;
+
+      // Componentes de velocidad absoluta a la salida (V2 = u + w2)
+      metrics.V2x = metrics.u + metrics.w2 * Math.cos(beta2Rad);
+      metrics.V2y = metrics.w2 * Math.sin(beta2Rad); // Componente transversal (simétrica en ambas cucharas)
+      metrics.V2 = Math.hypot(metrics.V2x, metrics.V2y);
+
+      // 6. Fuerza tangencial ejercida por el chorro sobre el rodete
+      // F_x = rho * Q * (V1 - u) * (1 - k * cos(beta2))
+      metrics.Fx = RHO * metrics.Q * metrics.w1 * (1.0 - state.k * Math.cos(beta2Rad));
+
+      // 7. Torque hidráulico en el eje
+      metrics.T = metrics.Fx * R;
+
+      // 8. Potencia hidráulica disponible y potencia mecánica en el eje
+      metrics.Phid = RHO * G * metrics.Q * state.Hn; // [W]
+      metrics.Peje = metrics.T * metrics.omega;       // [W]
+
+      // 9. Eficiencia hidráulica
+      metrics.eta = metrics.Phid > 0 ? (metrics.Peje / metrics.Phid) * 100.0 : 0;
+
+      // 10. Parámetros de diseño geométrico
+      metrics.ratioDd = state.D / state.d;
+      metrics.Z = Math.max(14, Math.min(32, Math.round(metrics.ratioDd / 2.0 + 15)));
+      // Velocidad específica métrica ns = N * sqrt(P_kW) / Hn^(5/4)
+      const PkW = Math.max(0, metrics.Peje / 1000.0);
+      metrics.ns = state.Hn > 0 ? (state.N * Math.sqrt(PkW)) / Math.pow(state.Hn, 1.25) : 0;
+
+      updateUIReadouts();
+    }
+
+    /**
+     * Actualiza todos los valores numéricos y alertas en la interfaz
+     */
+    function updateUIReadouts() {
+      document.getElementById('val-Hn').textContent = `${state.Hn.toFixed(0)} m`;
+      document.getElementById('val-D').textContent = `${state.D.toFixed(2)} m`;
+      document.getElementById('val-d').textContent = `${state.d.toFixed(3)} m`;
+      document.getElementById('val-N').textContent = `${state.N.toFixed(0)} rpm`;
+      document.getElementById('lbl-omega').textContent = `ω = ${metrics.omega.toFixed(2)} rad/s`;
+      document.getElementById('val-beta2').textContent = `${state.beta2Deg.toFixed(0)}°`;
+      document.getElementById('val-Cv').textContent = `${state.Cv.toFixed(3)}`;
+      document.getElementById('val-k').textContent = `${state.k.toFixed(2)}`;
+
+      document.getElementById('badge-buckets').textContent = `Z = ${metrics.Z} cangilones`;
+
+      document.getElementById('out-phi').textContent = metrics.phi.toFixed(3);
+      const phiPercent = Math.max(0, Math.min(100, metrics.phi * 100));
+      document.getElementById('phi-bar').style.width = `${phiPercent}%`;
+
+      const phiStatus = document.getElementById('phi-status-text');
+      if (metrics.phi >= 0.45 && metrics.phi <= 0.51) {
+        phiStatus.textContent = '✓ Zona óptima de máxima transferencia de energía.';
+        phiStatus.className = 'text-[11px] font-semibold text-emerald-700';
+      } else if (metrics.phi < 0.05) {
+        phiStatus.textContent = '● Rotor prácticamente frenado: torque máximo, potencia nula.';
+        phiStatus.className = 'text-[11px] font-semibold text-slate-700';
+      } else if (metrics.phi >= 0.98 && metrics.phi <= 1.02) {
+        phiStatus.textContent = '⚠ Velocidad de embalamiento (u ≈ V₁): torque hidráulico nulo.';
+        phiStatus.className = 'text-[11px] font-semibold text-amber-700';
+      } else if (metrics.phi > 1.02) {
+        phiStatus.textContent = '⚠ Sobregiro (u > V₁): el cangilón se aleja más rápido que el chorro; no hay transferencia (F = 0).';
+        phiStatus.className = 'text-[11px] font-semibold text-rose-700';
+      } else {
+        phiStatus.textContent = '○ Operación fuera del punto óptimo (u ≠ V₁/2).';
+        phiStatus.className = 'text-[11px] font-semibold text-sky-700';
+      }
+
+      document.getElementById('out-V1').textContent = `${metrics.V1.toFixed(2)} m/s`;
+      document.getElementById('out-w1').textContent = `w₁ = ${metrics.w1.toFixed(2)} m/s`;
+      document.getElementById('out-u').textContent = `${metrics.u.toFixed(2)} m/s`;
+      document.getElementById('out-V2').textContent = `V₂ = ${metrics.V2.toFixed(2)} m/s`;
+
+      document.getElementById('out-Q').textContent = `${metrics.Q.toFixed(4)} m³/s`;
+      document.getElementById('out-QL').textContent = `${(metrics.Q * 1000).toFixed(1)} L/s`;
+
+      document.getElementById('out-Fx').textContent = `${metrics.Fx.toLocaleString('es-CO', { maximumFractionDigits: 0 })} N`;
+      document.getElementById('out-Fx-kN').textContent = `${(metrics.Fx / 1000).toFixed(2)} kN`;
+
+      document.getElementById('out-T').textContent = `${metrics.T.toLocaleString('es-CO', { maximumFractionDigits: 1 })} N·m`;
+      document.getElementById('out-Phid').textContent = `${(metrics.Phid / 1000).toFixed(2)} kW`;
+      document.getElementById('out-Peje').textContent = `${(metrics.Peje / 1000).toFixed(2)} kW`;
+
+      document.getElementById('out-eta').textContent = `${metrics.eta.toFixed(1)} %`;
+      document.getElementById('eta-bar').style.width = `${Math.min(100, Math.max(0, metrics.eta))}%`;
+
+      document.getElementById('out-Dd').textContent = metrics.ratioDd.toFixed(2);
+      document.getElementById('out-Z').textContent = metrics.Z;
+      document.getElementById('out-ns').textContent = metrics.ns.toFixed(1);
+
+      // Alertas geométricas pedagógicas
+      const alertBanner = document.getElementById('geo-alert-banner');
+      const alertText = document.getElementById('geo-alert-text');
+      if (metrics.ratioDd < 10) {
+        alertBanner.classList.remove('hidden');
+        alertText.innerHTML = `<strong>Alerta de Diseño Geométrico ($D/d = ${metrics.ratioDd.toFixed(2)} < 10$):</strong> El diámetro del chorro es excesivo respecto al rodete. En la práctica esto provoca dispersión del chorro, choque contra los cangilones adyacentes y caída brusca de eficiencia. Aumenta $D$ o reduce $d$.`;
+      } else if (metrics.ratioDd > 25) {
+        alertBanner.classList.remove('hidden');
+        alertText.innerHTML = `<strong>Nota de Diseño ($D/d = ${metrics.ratioDd.toFixed(2)} > 25$):</strong> Relación muy elevada (carga parcial con aguja muy cerrada). Aumentan las pérdidas por ventilación y fricción mecánica en cojinetes respecto a la potencia generada.`;
+      } else {
+        alertBanner.classList.add('hidden');
+      }
+      if (!alertBanner.classList.contains('hidden')) renderMath(alertText);
+    }
+
+    /**
+     * Botones de puntos de operación rápidos
+     */
+    function setOptimalRPM() {
+      const V1 = state.Cv * Math.sqrt(2 * G * state.Hn);
+      const uOpt = 0.5 * V1;
+      const omegaOpt = uOpt / (state.D / 2.0);
+      const NOpt = Math.round((omegaOpt * 60) / (2 * Math.PI));
+      state.N = NOpt;
+      document.getElementById('slider-N').value = NOpt;
+      recalculatePhysics();
+    }
+
+    function setRunawayRPM() {
+      const V1 = state.Cv * Math.sqrt(2 * G * state.Hn);
+      const omegaRun = V1 / (state.D / 2.0);
+      const NRun = Math.round((omegaRun * 60) / (2 * Math.PI));
+      state.N = NRun;
+      document.getElementById('slider-N').value = NRun;
+      recalculatePhysics();
+    }
+
+    function setLockedRotor() {
+      state.N = 0;
+      document.getElementById('slider-N').value = 0;
+      recalculatePhysics();
+    }
+
+    function resetDefaults() {
+      state.Hn = 120;
+      state.D = 0.80;
+      state.d = 0.060;
+      state.N = 568;
+      state.beta2Deg = 165;
+      state.Cv = 0.98;
+      state.k = 0.92;
+
+      document.getElementById('slider-Hn').value = state.Hn;
+      document.getElementById('slider-D').value = state.D;
+      document.getElementById('slider-d').value = state.d;
+      document.getElementById('slider-N').value = state.N;
+      document.getElementById('slider-beta2').value = state.beta2Deg;
+      document.getElementById('slider-Cv').value = state.Cv;
+      document.getElementById('slider-k').value = state.k;
+      recalculatePhysics();
+    }
+
+    function togglePlayPause() {
+      state.isPlaying = !state.isPlaying;
+      document.getElementById('play-pause-icon').textContent = state.isPlaying ? '⏸' : '▶';
+      document.getElementById('play-pause-text').textContent = state.isPlaying ? 'Pausar' : 'Reanudar';
+    }
+
+    function toggleSlowMotion() {
+      state.slowMotion = !state.slowMotion;
+      document.getElementById('slow-mo-text').textContent = state.slowMotion
+        ? 'Cámara Lenta (0.2x): ON'
+        : 'Cámara Lenta (0.2x): OFF';
+      const btn = document.getElementById('btn-slow-mo');
+      if (state.slowMotion) {
+        btn.classList.add('bg-amber-100', 'border-amber-400', 'text-amber-900');
+      } else {
+        btn.classList.remove('bg-amber-100', 'border-amber-400', 'text-amber-900');
+      }
+    }
+
+    /**
+     * Inicialización y actualización de partículas de fluido para visualización pedagógica
+     */
+    function initParticles() {
+      state.particles = [];
+      for (let i = 0; i < 90; i++) {
+        state.particles.push({
+          progress: Math.random(), // 0 a 1 dentro del recorrido del cangilón
+          branch: i % 2 === 0 ? 1 : -1, // Cuchara superior (+1) o inferior (-1)
+          offset: (Math.random() - 0.5) * 0.7
+        });
+      }
+    }
+
+    /**
+     * Bucle principal de animación (60 FPS)
+     */
+    function animationLoop(timestamp) {
+      if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+      const rawDt = Math.min((timestamp - state.lastTimestamp) / 1000.0, 0.05);
+      state.lastTimestamp = timestamp;
+
+      const timeScale = state.slowMotion ? 0.2 : 1.0;
+      const dt = state.isPlaying ? rawDt * timeScale : 0;
+
+      // Actualizar ángulo del rodete (escalado visualmente para que a altas RPM no haya aliasing estroboscópico)
+      // Mantenemos fidelidad direccional y proporcionalidad exacta
+      // Escala monótona √ω (no lineal) para que cada cambio de N sea visible sin aliasing excesivo
+      const visualOmega = Math.min(1.1 * Math.sqrt(Math.max(0, metrics.omega)), 28.0);
+      state.wheelAngle = (state.wheelAngle + visualOmega * dt) % (2 * Math.PI);
+
+      // Actualizar fase del chorro y partículas
+      const jetVisualSpeed = 1.2 + (metrics.V1 / 50.0) * 1.8;
+      state.jetPhase = (state.jetPhase + jetVisualSpeed * dt) % 1.0;
+
+      const relFlowRate = Math.max(0.15, Math.abs(metrics.w1) / 30.0);
+      state.particles.forEach(p => {
+        p.progress += relFlowRate * dt * 1.35;
+        if (p.progress > 1.0) {
+          p.progress -= 1.0;
+        }
+      });
+
+      // Renderizar ambos canvas si la pestaña 1 está activa
+      if (!document.getElementById('tab-lab').classList.contains('hidden')) {
+        renderGlobalCanvas();
+        renderBucketCanvas();
+      }
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    /**
+     * Helper para dibujar flechas vectoriales nítidas con etiqueta
+     */
+    function drawVector(ctx, x1, y1, x2, y2, color, label, labelOffset = { x: 6, y: -6 }, lineWidth = 2.6) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 3) return;
+
+      const angle = Math.atan2(dy, dx);
+      const headLen = Math.min(11, len * 0.35);
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+
+      if (label) {
+        ctx.font = 'bold 12px "JetBrains Mono", monospace';
+        ctx.fillStyle = color;
+        ctx.fillText(label, x2 + labelOffset.x, y2 + labelOffset.y);
+      }
+      ctx.restore();
+    }
+
+    /**
+     * CANVAS 1: VISTA GLOBAL DEL RODETE PELTON, INYECTOR Y AGUJA DOBLE/SPEAR VALVE
+     */
+    function renderGlobalCanvas() {
+      const rect = canvasGlobal.parentElement.getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+      const ctx = ctxGlobal;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Fondo técnico con cuadrícula sutil
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      const gridStep = 28;
+      for (let x = 0; x < W; x += gridStep) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = 0; y < H; y += gridStep) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+
+      // Escalado geométrico proporcional al diámetro D
+      const maxWheelRadiusPx = Math.min(W * 0.25, H * 0.34);
+      const R_px = maxWheelRadiusPx * (0.45 + 0.55 * ((state.D - 0.3) / 1.7));
+      const cx = W * 0.60;
+      const cy = H * 0.44;
+
+      // Posición tangencial inferior del impacto del chorro (y = cy + R_px)
+      const jetY = cy + R_px;
+      const nozzleExitX = cx - R_px * 1.35;
+      const jetRadiusPx = Math.max(4, (state.d / state.D) * R_px * 1.45);
+
+      // 1. Dibujar circunferencia primitiva (línea punteada)
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R_px, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. Dibujar chorro de agua desde la tobera hasta el punto de impacto tangencial
+      const jetEndX = cx + R_px * 0.18;
+      const jetGrad = ctx.createLinearGradient(nozzleExitX, jetY - jetRadiusPx, nozzleExitX, jetY + jetRadiusPx);
+      jetGrad.addColorStop(0, '#0284c7');
+      jetGrad.addColorStop(0.5, '#7dd3fc');
+      jetGrad.addColorStop(1, '#0369a1');
+
+      ctx.fillStyle = jetGrad;
+      ctx.fillRect(nozzleExitX, jetY - jetRadiusPx, jetEndX - nozzleExitX, jetRadiusPx * 2);
+
+      // Líneas de corriente animadas dentro del chorro
+      if (document.getElementById('chk-particles').checked) {
+        ctx.fillStyle = '#e0f2fe';
+        const span = jetEndX - nozzleExitX;
+        for (let i = 0; i < 8; i++) {
+          const px = nozzleExitX + ((i / 8 + state.jetPhase) % 1) * span;
+          ctx.beginPath();
+          ctx.arc(px, jetY - jetRadiusPx * 0.35, 1.8, 0, Math.PI * 2);
+          ctx.arc(px, jetY + jetRadiusPx * 0.35, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Salpicadura / deflexión en la zona de impacto
+      if (document.getElementById('chk-particles').checked) {
+        const betaRad = (state.beta2Deg * Math.PI) / 180;
+        const sprayAngle = Math.PI - betaRad; // ~15 deg hacia atrás
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.65)';
+        for (let i = 0; i < 16; i++) {
+          const t = ((i / 16) + state.jetPhase * 1.4) % 1;
+          const dist = t * R_px * 0.65;
+          const sx = cx - dist * Math.cos(sprayAngle) - (metrics.u / (metrics.V1 + 1)) * dist * 0.3;
+          const syTop = jetY - dist * Math.sin(sprayAngle) - t * 14;
+          const syBot = jetY + dist * Math.sin(sprayAngle) + t * 18;
+          ctx.beginPath();
+          ctx.arc(sx, syTop, 2.2 * (1 - t * 0.5), 0, Math.PI * 2);
+          ctx.arc(sx, syBot, 2.2 * (1 - t * 0.5), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 3. Dibujar Inyector y Aguja Reguladora (Spear Valve)
+      const nozzleLen = Math.min(115, nozzleExitX - 24);
+      const pipeHalfH = Math.max(16, jetRadiusPx * 2.3);
+
+      // Cuerpo de la tubería forzada y tobera convergente
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(nozzleExitX - nozzleLen, jetY - pipeHalfH);
+      ctx.lineTo(nozzleExitX - 24, jetY - pipeHalfH);
+      ctx.lineTo(nozzleExitX, jetY - jetRadiusPx * 1.15);
+      ctx.lineTo(nozzleExitX, jetY + jetRadiusPx * 1.15);
+      ctx.lineTo(nozzleExitX - 24, jetY + pipeHalfH);
+      ctx.lineTo(nozzleExitX - nozzleLen, jetY + pipeHalfH);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Aguja (Spear) cuya posición axial regula el área anular de salida (d)
+      const openness = (state.d - 0.020) / (0.150 - 0.020); // 0 cerrado a 1 abierto
+      const needleTipX = nozzleExitX + 12 - openness * 24;
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.moveTo(nozzleExitX - nozzleLen, jetY - 4);
+      ctx.lineTo(needleTipX - 28, jetY - 7);
+      ctx.lineTo(needleTipX, jetY);
+      ctx.lineTo(needleTipX - 28, jetY + 7);
+      ctx.lineTo(nozzleExitX - nozzleLen, jetY + 4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '11px "Inter", sans-serif';
+      ctx.fillText('Inyector + Aguja', nozzleExitX - nozzleLen, jetY - pipeHalfH - 7);
+
+      // 4. Dibujar Disco del Rodete y los Z Cangilones girando en sentido antihorario (CCW)
+      // Nota: El chorro va hacia +x en la parte inferior (y = cy + R), impulsando el rodete en sentido antihorario (ángulo decreciente en coords canvas)
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-state.wheelAngle);
+
+      const Z = metrics.Z;
+      const diskR = R_px * 0.78;
+      const bucketLen = R_px * 0.34;
+      const bucketW = Math.max(8, (2 * Math.PI * R_px) / (Z * 2.1));
+
+      for (let i = 0; i < Z; i++) {
+        const theta = (i * 2 * Math.PI) / Z;
+        ctx.save();
+        ctx.rotate(theta);
+
+        // Vástago de unión al disco
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(diskR - 2, -bucketW * 0.35, R_px - diskR, bucketW * 0.7);
+
+        // Perfil de cuchara Pelton
+        ctx.fillStyle = '#94a3b8';
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(R_px, 0, bucketW * 0.85, -Math.PI * 0.55, Math.PI * 0.55, false);
+        ctx.lineTo(R_px - bucketLen * 0.35, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Disco central metálico
+      const diskGrad = ctx.createRadialGradient(0, 0, 5, 0, 0, diskR);
+      diskGrad.addColorStop(0, '#64748b');
+      diskGrad.addColorStop(0.75, '#334155');
+      diskGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = diskGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, diskR, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Marcas radiales para apreciar el giro
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 2;
+      for (let m = 0; m < 4; m++) {
+        const a = (m * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(diskR * 0.85 * Math.cos(a), diskR * 0.85 * Math.sin(a));
+        ctx.stroke();
+      }
+
+      // Eje central
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, 0, R_px * 0.16, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.restore();
+
+      // 5. Vectores e indicadores pedagógicos en Vista Global
+      if (document.getElementById('chk-vectors').checked) {
+        const vScale = 1.4;
+        const v1Len = Math.min(95, Math.max(20, metrics.V1 * vScale));
+        const uLen = Math.min(95, Math.max(0, metrics.u * vScale));
+
+        // Vector V1 en el chorro
+        drawVector(ctx, nozzleExitX + 18, jetY - jetRadiusPx - 14, nozzleExitX + 18 + v1Len, jetY - jetRadiusPx - 14, '#38bdf8', `V₁=${metrics.V1.toFixed(1)} m/s`, { x: 4, y: -4 });
+
+        // Vector u en el cangilón inferior
+        if (uLen > 3) {
+          drawVector(ctx, cx, jetY + 22, cx + uLen, jetY + 22, '#fbbf24', `u=${metrics.u.toFixed(1)} m/s`, { x: 4, y: 12 });
+        }
+      }
+
+      // Flecha curva de sentido de giro omega y torque T
+      ctx.save();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R_px * 0.42, -0.3, -1.5, true);
+      ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 11px "JetBrains Mono", monospace';
+      ctx.fillText(`ω = ${metrics.omega.toFixed(1)} rad/s`, cx - 42, cy - R_px * 0.46);
+      ctx.fillText(`D = ${state.D.toFixed(2)} m`, cx - 32, cy + 4);
+      ctx.restore();
+
+      ctx.save();
+      ctx.fillStyle = '#64748b';
+      ctx.font = '10px "Inter", sans-serif';
+      ctx.fillText('Giro animado en escala √ω (no lineal)', 12, H - 10);
+      ctx.restore();
+    }
+
+    /**
+     * CANVAS 2: VISTA DETALLADA DEL VOLUMEN DE CONTROL EN EL CANGILÓN (DOBLE CUCHARA)
+     */
+    function renderBucketCanvas() {
+      const rect = canvasBucket.parentElement.getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+      const ctx = ctxBucket;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Fondo oscuro de laboratorio
+      ctx.fillStyle = '#0b1120';
+      ctx.fillRect(0, 0, W, H);
+
+      // Coordenadas del cangilón (centrado ligeramente a la derecha para dar espacio al chorro entrante)
+      const cx = W * 0.56;
+      const cy = H * 0.50;
+      const bucketDepth = Math.min(W * 0.22, 135);
+      const bucketHalfHeight = Math.min(H * 0.34, 110);
+
+      // Ángulo de salida real en cada cuchara respecto al eje -X
+      const betaRad = (state.beta2Deg * Math.PI) / 180.0;
+      const exitDeflectAngle = Math.PI - betaRad; // Ej. 180° - 165° = 15°
+
+      // 1. Dibujar Volumen de Control (VC) si está activado
+      if (document.getElementById('chk-cv').checked) {
+        ctx.save();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.06)';
+        ctx.lineWidth = 1.6;
+        const cvX = cx - bucketDepth * 0.55;
+        const cvY = cy - bucketHalfHeight * 1.15;
+        const cvW = bucketDepth * 1.75;
+        const cvH = bucketHalfHeight * 2.30;
+        ctx.fillRect(cvX, cvY, cvW, cvH);
+        ctx.strokeRect(cvX, cvY, cvW, cvH);
+
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#fda4af';
+        ctx.font = 'bold 11px "Inter", sans-serif';
+        ctx.fillText('Volumen de Control Móvil (vel. u)', cvX + 8, cvY + 15);
+        ctx.restore();
+      }
+
+      // 2. Dibujar el flujo continuo del chorro entrando y dividiéndose en el Splitter
+      const jetHalfH = Math.max(9, Math.min(24, (state.d / 0.15) * 24));
+      const jetStartX = 24;
+
+      // Chorro incidente horizontal
+      const jetGrad = ctx.createLinearGradient(jetStartX, cy - jetHalfH, jetStartX, cy + jetHalfH);
+      jetGrad.addColorStop(0, 'rgba(2, 132, 199, 0.85)');
+      jetGrad.addColorStop(0.5, 'rgba(125, 211, 252, 0.95)');
+      jetGrad.addColorStop(1, 'rgba(2, 132, 199, 0.85)');
+      ctx.fillStyle = jetGrad;
+      ctx.fillRect(jetStartX, cy - jetHalfH, cx - jetStartX + 4, jetHalfH * 2);
+
+      // Láminas de flujo pegadas a la pared interior de la cuchara superior e inferior
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+      ctx.lineWidth = jetHalfH * 0.95;
+      ctx.lineCap = 'round';
+
+      // Cuchara superior
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - jetHalfH * 0.45);
+      ctx.bezierCurveTo(
+        cx + bucketDepth * 0.65, cy - jetHalfH * 0.5,
+        cx + bucketDepth * 0.85, cy - bucketHalfHeight * 0.85,
+        cx + bucketDepth * 0.15, cy - bucketHalfHeight * 0.92
+      );
+      ctx.lineTo(
+        cx + bucketDepth * 0.15 - Math.cos(exitDeflectAngle) * 85,
+        cy - bucketHalfHeight * 0.92 - Math.sin(exitDeflectAngle) * 85
+      );
+      ctx.stroke();
+
+      // Cuchara inferior
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + jetHalfH * 0.45);
+      ctx.bezierCurveTo(
+        cx + bucketDepth * 0.65, cy + jetHalfH * 0.5,
+        cx + bucketDepth * 0.85, cy + bucketHalfHeight * 0.85,
+        cx + bucketDepth * 0.15, cy + bucketHalfHeight * 0.92
+      );
+      ctx.lineTo(
+        cx + bucketDepth * 0.15 - Math.cos(exitDeflectAngle) * 85,
+        cy + bucketHalfHeight * 0.92 + Math.sin(exitDeflectAngle) * 85
+      );
+      ctx.stroke();
+      ctx.restore();
+
+      // Partículas animadas siguiendo la trayectoria curva dentro del cangilón
+      if (document.getElementById('chk-particles').checked) {
+        ctx.fillStyle = '#f0f9ff';
+        state.particles.forEach(p => {
+          const t = p.progress;
+          const b = p.branch; // -1 superior, +1 inferior
+          let px, py;
+          if (t < 0.35) {
+            // Tramo recto entrante
+            const lt = t / 0.35;
+            px = jetStartX + lt * (cx - jetStartX);
+            py = cy + b * (jetHalfH * 0.45 + p.offset * 3);
+          } else if (t < 0.75) {
+            // Curva dentro de la cuchara
+            const lt = (t - 0.35) / 0.40;
+            const p0 = { x: cx, y: cy + b * jetHalfH * 0.45 };
+            const p1 = { x: cx + bucketDepth * 0.72, y: cy + b * jetHalfH * 0.55 };
+            const p2 = { x: cx + bucketDepth * 0.82, y: cy + b * bucketHalfHeight * 0.88 };
+            const p3 = { x: cx + bucketDepth * 0.15, y: cy + b * bucketHalfHeight * 0.92 };
+            const inv = 1 - lt;
+            px = inv*inv*inv*p0.x + 3*inv*inv*lt*p1.x + 3*inv*lt*lt*p2.x + lt*lt*lt*p3.x;
+            py = inv*inv*inv*p0.y + 3*inv*inv*lt*p1.y + 3*inv*lt*lt*p2.y + lt*lt*lt*p3.y;
+          } else {
+            // Tramo recto saliente con ángulo beta2
+            const lt = (t - 0.75) / 0.25;
+            const startX = cx + bucketDepth * 0.15;
+            const startY = cy + b * bucketHalfHeight * 0.92;
+            px = startX - lt * 85 * Math.cos(exitDeflectAngle);
+            py = startY + b * lt * 85 * Math.sin(exitDeflectAngle);
+          }
+          ctx.beginPath();
+          ctx.arc(px, py, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // 3. Dibujar geometría sólida de doble cuchara y arista divisoria (Splitter)
+      ctx.save();
+      ctx.fillStyle = '#64748b';
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2.5;
+
+      ctx.beginPath();
+      // Punta afilada de la arista divisoria (Splitter)
+      ctx.moveTo(cx - 4, cy);
+      // Cuchara superior interior
+      ctx.bezierCurveTo(
+        cx + bucketDepth * 0.75, cy - 8,
+        cx + bucketDepth * 0.95, cy - bucketHalfHeight * 0.95,
+        cx + bucketDepth * 0.10, cy - bucketHalfHeight * 1.02
+      );
+      // Borde exterior superior
+      ctx.lineTo(cx + bucketDepth * 0.10, cy - bucketHalfHeight * 1.12);
+      ctx.bezierCurveTo(
+        cx + bucketDepth * 1.12, cy - bucketHalfHeight * 1.05,
+        cx + bucketDepth * 1.12, cy + bucketHalfHeight * 1.05,
+        cx + bucketDepth * 0.10, cy + bucketHalfHeight * 1.12
+      );
+      // Borde exterior inferior
+      ctx.lineTo(cx + bucketDepth * 0.10, cy + bucketHalfHeight * 1.02);
+      // Cuchara inferior interior
+      ctx.bezierCurveTo(
+        cx + bucketDepth * 0.95, cy + bucketHalfHeight * 0.95,
+        cx + bucketDepth * 0.75, cy + 8,
+        cx - 4, cy
+      );
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Etiqueta Splitter
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 11px "Inter", sans-serif';
+      ctx.fillText('Arista (Splitter)', cx + bucketDepth * 0.25, cy + 4);
+      ctx.restore();
+
+      // 4. Dibujar Vectores de Velocidad y Fuerza a escala
+      if (document.getElementById('chk-vectors').checked) {
+        const maxV = Math.max(metrics.V1, metrics.u, 20);
+        const scale = Math.min(W * 0.24, 130) / maxV;
+
+        // --- TRIÁNGULO DE ENTRADA (en el chorro antes del splitter) ---
+        const inOriginX = jetStartX + 20;
+        const inOriginY = cy - jetHalfH - 22;
+
+        // V1 (azul cian)
+        const v1End = inOriginX + metrics.V1 * scale;
+        drawVector(ctx, inOriginX, inOriginY, v1End, inOriginY, '#38bdf8', `V₁ (${metrics.V1.toFixed(1)})`, { x: -45, y: -8 });
+
+        // u (ámbar) y w1 (verde esmeralda) debajo de V1 para mostrar V1 = u + w1
+        const uEnd = inOriginX + metrics.u * scale;
+        drawVector(ctx, inOriginX, inOriginY + 14, uEnd, inOriginY + 14, '#fbbf24', `u (${metrics.u.toFixed(1)})`, { x: -20, y: 14 });
+        drawVector(ctx, uEnd, inOriginY + 14, uEnd + metrics.w1 * scale, inOriginY + 14, '#34d399', `w₁ (${metrics.w1.toFixed(1)})`, { x: 4, y: 14 });
+
+        // --- TRIÁNGULO DE SALIDA (en el labio de la cuchara superior: V2 = u + w2) ---
+        const exitTipX = cx + bucketDepth * 0.12;
+        const exitTipY = cy - bucketHalfHeight * 0.96;
+
+        // Vector w2 (velocidad relativa de salida en ángulo beta2)
+        const w2dx = metrics.w2 * Math.cos(betaRad) * scale;
+        const w2dy = -metrics.w2 * Math.sin(betaRad) * scale; // Hacia arriba en cuchara superior
+        const w2EndX = exitTipX + w2dx;
+        const w2EndY = exitTipY + w2dy;
+
+        drawVector(ctx, exitTipX, exitTipY, w2EndX, w2EndY, '#2dd4bf', `w₂ (${Math.abs(metrics.w2).toFixed(1)})`, { x: -58, y: -6 });
+
+        // Vector u sumado en la punta de w2 (hacia +x)
+        const v2EndX = w2EndX + metrics.u * scale;
+        const v2EndY = w2EndY;
+        drawVector(ctx, w2EndX, w2EndY, v2EndX, v2EndY, '#fbbf24', 'u', { x: 4, y: -4 }, 2.0);
+
+        // Vector resultante V2 (velocidad absoluta de salida)
+        drawVector(ctx, exitTipX, exitTipY, v2EndX, v2EndY, '#c084fc', `V₂ (${metrics.V2.toFixed(1)})`, { x: 6, y: 4 }, 2.8);
+
+        // --- VECTOR DE FUERZA HIDRODINÁMICA RESULTANTE Fx ---
+        if (Math.abs(metrics.Fx) > 1) {
+          const fSign = Math.sign(metrics.Fx);
+          const fLen = Math.min(95, Math.max(25, (Math.abs(metrics.Fx) / 15000) * 85));
+          const fStartX = cx + bucketDepth * 0.98;
+          drawVector(
+            ctx,
+            fStartX,
+            cy,
+            fStartX + fSign * fLen,
+            cy,
+            '#f43f5e',
+            `Fx = ${(metrics.Fx / 1000).toFixed(2)} kN`,
+            { x: 6, y: -6 },
+            3.5
+          );
+        }
+      }
+
+      // Indicador del ángulo beta2
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillText(`β₂ = ${state.beta2Deg}° (salida a ${180 - state.beta2Deg}°)`, 14, H - 12);
+    }
+
+    /**
+     * PESTAÑA 2: GRÁFICAS DE CURVAS CARACTERÍSTICAS EN TIEMPO REAL
+     */
+    function drawCharacteristicCurves() {
+      const xAxisMode = document.getElementById('select-xaxis').value; // 'phi' o 'rpm'
+      const V1 = metrics.V1;
+      const R = state.D / 2.0;
+      const betaRad = (state.beta2Deg * Math.PI) / 180.0;
+      const maxRPM = Math.max(2500, Math.ceil(((V1 / R) * 60) / (2 * Math.PI) * 1.15));
+
+      const samples = 120;
+      const data = [];
+      let maxP = 1, maxT = 1, maxF = 1;
+
+      for (let i = 0; i <= samples; i++) {
+        const frac = i / samples;
+        const phi = xAxisMode === 'phi' ? frac * 1.15 : ((frac * maxRPM * 2 * Math.PI / 60) * R) / V1;
+        const u = phi * V1;
+        const omega = u / R;
+        const rpm = (omega * 60) / (2 * Math.PI);
+
+        const Fx = RHO * metrics.Q * Math.max(0, V1 - u) * (1 - state.k * Math.cos(betaRad));
+        const T = Fx * R;
+        const Peje_kW = (T * omega) / 1000.0;
+        const eta = metrics.Phid > 0 ? ((T * omega) / metrics.Phid) * 100.0 : 0;
+
+        if (Peje_kW > maxP) maxP = Peje_kW;
+        if (Math.abs(T) > maxT) maxT = Math.abs(T);
+        if (Math.abs(Fx) > maxF) maxF = Math.abs(Fx);
+
+        data.push({ phi, rpm, Peje_kW, eta, T, Fx_kN: Fx / 1000.0 });
+      }
+
+      // --- CANVAS A: EFICIENCIA Y POTENCIA ---
+      renderSingleChart({
+        canvasId: 'canvas-curve-power',
+        data,
+        xKey: xAxisMode === 'phi' ? 'phi' : 'rpm',
+        xMax: xAxisMode === 'phi' ? 1.15 : maxRPM,
+        xLabel: xAxisMode === 'phi' ? 'Relación Cinemática φ = u / V₁' : 'Velocidad de Rotación N [RPM]',
+        currentX: xAxisMode === 'phi' ? metrics.phi : state.N,
+        series1: { key: 'eta', max: 100, color: '#059669', label: 'Eficiencia η_h [%]', currentVal: metrics.eta.toFixed(1) + '%' },
+        series2: { key: 'Peje_kW', max: maxP * 1.15, color: '#0284c7', label: 'Potencia Eje [kW]', currentVal: (metrics.Peje / 1000).toFixed(1) + ' kW' }
+      });
+
+      // --- CANVAS B: TORQUE Y FUERZA TANGENCIAL ---
+      renderSingleChart({
+        canvasId: 'canvas-curve-torque',
+        data,
+        xKey: xAxisMode === 'phi' ? 'phi' : 'rpm',
+        xMax: xAxisMode === 'phi' ? 1.15 : maxRPM,
+        xLabel: xAxisMode === 'phi' ? 'Relación Cinemática φ = u / V₁' : 'Velocidad de Rotación N [RPM]',
+        currentX: xAxisMode === 'phi' ? metrics.phi : state.N,
+        series1: { key: 'T', max: maxT * 1.15, color: '#d97706', label: 'Torque T [N·m]', currentVal: metrics.T.toFixed(0) + ' N·m' },
+        series2: { key: 'Fx_kN', max: (maxF / 1000) * 1.15, color: '#e11d48', label: 'Fuerza Fx [kN]', currentVal: (metrics.Fx / 1000).toFixed(2) + ' kN' }
+      });
+    }
+
+    function renderSingleChart(cfg) {
+      const canvas = document.getElementById(cfg.canvasId);
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+      const ctx = canvas.getContext('2d');
+
+      ctx.clearRect(0, 0, W, H);
+
+      const pad = { top: 34, right: 56, bottom: 42, left: 56 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      // Ejes y cuadrícula
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.top + (plotH * i) / 4;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + plotW, y);
+        ctx.stroke();
+      }
+
+      // Línea de cero (para φ > 1 la fuerza y la potencia son nulas: el cangilón se aleja del chorro)
+      const zeroY = pad.top + plotH * 0.85;
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, zeroY);
+      ctx.lineTo(pad.left + plotW, zeroY);
+      ctx.stroke();
+
+      const mapX = val => pad.left + (val / cfg.xMax) * plotW;
+      const mapY1 = val => zeroY - (val / cfg.series1.max) * (zeroY - pad.top);
+      const mapY2 = val => zeroY - (val / cfg.series2.max) * (zeroY - pad.top);
+
+      // Curva 1
+      ctx.strokeStyle = cfg.series1.color;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      cfg.data.forEach((pt, idx) => {
+        const x = mapX(pt[cfg.xKey]);
+        const y = mapY1(pt[cfg.series1.key]);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Curva 2
+      ctx.strokeStyle = cfg.series2.color;
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      cfg.data.forEach((pt, idx) => {
+        const x = mapX(pt[cfg.xKey]);
+        const y = mapY2(pt[cfg.series2.key]);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Línea vertical del punto de operación actual
+      const curX = Math.max(pad.left, Math.min(pad.left + plotW, mapX(cfg.currentX)));
+      ctx.strokeStyle = '#002855';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(curX, pad.top);
+      ctx.lineTo(curX, pad.top + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Etiquetas de ejes
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 11px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(cfg.xLabel, pad.left + plotW / 2, H - 10);
+
+      // Ticks eje X
+      ctx.font = '10px "JetBrains Mono", monospace';
+      for (let i = 0; i <= 5; i++) {
+        const val = (cfg.xMax * i) / 5;
+        const x = mapX(val);
+        ctx.fillText(cfg.xMax <= 2 ? val.toFixed(2) : Math.round(val), x, pad.top + plotH + 15);
+      }
+
+      // Leyenda superior
+      ctx.textAlign = 'left';
+      ctx.fillStyle = cfg.series1.color;
+      ctx.fillText(`● ${cfg.series1.label}: ${cfg.series1.currentVal}`, pad.left, 18);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = cfg.series2.color;
+      ctx.fillText(`-- ${cfg.series2.label}: ${cfg.series2.currentVal}`, pad.left + plotW, 18);
+    }
+
+    /**
+     * Diagrama vectorial cerrado de entrada y salida en Pestaña 2
+     */
+    function drawDetailTrianglesTab2() {
+      const canvas = document.getElementById('canvas-triangles-detail');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+      const ctx = canvas.getContext('2d');
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, W, H);
+
+      const scale = Math.min(W * 0.34, 240) / Math.max(metrics.V1, metrics.u, 10);
+      const betaRad = (state.beta2Deg * Math.PI) / 180.0;
+
+      // Panel izquierdo: Entrada V1 = u + w1
+      const ox1 = 40;
+      const oy1 = H * 0.55;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 12px "Inter", sans-serif';
+      ctx.fillText('Triángulo Colineal de Entrada: V₁ = u + w₁', ox1, 28);
+
+      drawVector(ctx, ox1, oy1, ox1 + metrics.V1 * scale, oy1, '#38bdf8', `V₁ = ${metrics.V1.toFixed(1)} m/s`, { x: -45, y: -10 });
+      drawVector(ctx, ox1, oy1 + 18, ox1 + metrics.u * scale, oy1 + 18, '#fbbf24', `u = ${metrics.u.toFixed(1)}`, { x: -15, y: 15 });
+      drawVector(ctx, ox1 + metrics.u * scale, oy1 + 18, ox1 + metrics.u * scale + metrics.w1 * scale, oy1 + 18, '#34d399', `w₁ = ${metrics.w1.toFixed(1)}`, { x: 4, y: 15 });
+
+      // Panel derecho: Salida V2 = u + w2
+      const ox2 = W * 0.56;
+      const oy2 = H * 0.65;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText('Triángulo Vectorial de Salida: V₂ = u + w₂', ox2 - 20, 28);
+
+      const w2EndX = ox2 + metrics.w2 * Math.cos(betaRad) * scale;
+      const w2EndY = oy2 - metrics.w2 * Math.sin(betaRad) * scale;
+      const v2EndX = w2EndX + metrics.u * scale;
+      const v2EndY = w2EndY;
+
+      drawVector(ctx, ox2, oy2, w2EndX, w2EndY, '#2dd4bf', `w₂ = ${Math.abs(metrics.w2).toFixed(1)}`, { x: -65, y: -4 });
+      drawVector(ctx, w2EndX, w2EndY, v2EndX, v2EndY, '#fbbf24', `u = ${metrics.u.toFixed(1)}`, { x: 4, y: -6 });
+      drawVector(ctx, ox2, oy2, v2EndX, v2EndY, '#c084fc', `V₂ = ${metrics.V2.toFixed(1)} m/s`, { x: 6, y: 12 }, 3.0);
+
+      // Nota pedagógica dinámica sobre energía cinética residual
+      const residualPct = metrics.V1 > 0 ? Math.pow(metrics.V2 / metrics.V1, 2) * 100 : 0;
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px "Inter", sans-serif';
+      ctx.fillText(`Energía cinética residual en descarga (V₂² / V₁²): ${residualPct.toFixed(1)} %`, ox2 - 20, H - 14);
+    }
+
+    /**
+     * PESTAÑA 4: RETOS DE DISEÑO Y VERIFICACIÓN AUTOMÁTICA
+     */
+    function loadChallengePreset(num) {
+      if (num === 1) {
+        state.Hn = 200; state.D = 1.00; state.d = 0.080; state.N = 300;
+        state.Cv = 0.98; state.k = 0.92; state.beta2Deg = 165;
+      } else if (num === 2) {
+        state.Hn = 180; state.D = 0.60; state.d = 0.060; state.N = 1200;
+        state.Cv = 0.98; state.k = 0.92; state.beta2Deg = 165;
+      } else if (num === 3) {
+        state.Hn = 250; state.D = 1.20; state.d = 0.050; state.N = 500;
+        state.Cv = 0.98; state.k = 0.92; state.beta2Deg = 165;
+      }
+
+      document.getElementById('slider-Hn').value = state.Hn;
+      document.getElementById('slider-D').value = state.D;
+      document.getElementById('slider-d').value = state.d;
+      document.getElementById('slider-N').value = state.N;
+      document.getElementById('slider-Cv').value = state.Cv;
+      document.getElementById('slider-k').value = state.k;
+      document.getElementById('slider-beta2').value = state.beta2Deg;
+
+      recalculatePhysics();
+      switchTab('lab');
+    }
+
+    function verifyChallenge(num) {
+      const fb = document.getElementById('challenge-feedback');
+      fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-amber-50', 'border-amber-300', 'text-amber-900');
+
+      let passed = false;
+      let msg = '';
+
+      // Los retos fijan C_v, k y β₂ (enunciado); si se alteran, la eficiencia deja de ser un resultado de diseño
+      const condFixed = Math.abs(state.Cv - 0.98) < 0.001 && Math.abs(state.k - 0.92) < 0.001 && Math.round(state.beta2Deg) === 165;
+
+      if (!condFixed) {
+        msg = `Los retos se evalúan con C_v = 0.98, k = 0.92 y β₂ = 165° (valores del enunciado). Actual: C_v = ${state.Cv.toFixed(3)}, k = ${state.k.toFixed(2)}, β₂ = ${state.beta2Deg.toFixed(0)}°. Restablécelos o usa «Cargar Datos en Lab».`;
+      } else if (num === 1) {
+        const condGeo = Math.abs(state.Hn - 200) < 1 && Math.abs(state.D - 1.00) < 0.01 && Math.abs(state.d - 0.080) < 0.002;
+        const condOpt = metrics.eta >= 90.0 && metrics.phi >= 0.48 && metrics.phi <= 0.52;
+        if (condGeo && condOpt) {
+          passed = true;
+          msg = `¡Excelente trabajo! Con H_n = 200 m (V₁ = ${metrics.V1.toFixed(2)} m/s) y D = 1.00 m, la velocidad óptima teórica es N ≈ 586 rpm (u ≈ ${metrics.u.toFixed(2)} m/s), logrando η_h = ${metrics.eta.toFixed(1)}% y P_eje = ${(metrics.Peje/1000).toFixed(1)} kW.`;
+        } else {
+          msg = `Aún no se cumplen todos los criterios del Reto 1. Estado actual: H_n = ${state.Hn} m, D = ${state.D.toFixed(2)} m, d = ${state.d.toFixed(3)} m, φ = ${metrics.phi.toFixed(3)}, η_h = ${metrics.eta.toFixed(1)}%. Pista: calcula u = 0.5·V₁ y despeja N = 60u / (πD).`;
+        }
+      } else if (num === 2) {
+        const condSync = Math.abs(state.Hn - 180) < 1 && Math.abs(state.N - 1200) <= 5;
+        const condPhi = metrics.phi >= 0.46 && metrics.phi <= 0.51;
+        const condRatio = metrics.ratioDd >= 12.0 && metrics.ratioDd <= 16.0;
+        if (condSync && condPhi && condRatio) {
+          passed = true;
+          msg = `¡Diseño síncrono aprobado! Para N = 1200 rpm y H_n = 180 m, un diámetro D = ${state.D.toFixed(2)} m sitúa φ = ${metrics.phi.toFixed(3)} (η_h = ${metrics.eta.toFixed(1)}%) con una relación geométrica D/d = ${metrics.ratioDd.toFixed(1)} ideal.`;
+        } else {
+          msg = `Revisa los parámetros del Reto 2. Actual: H_n = ${state.Hn} m, N = ${state.N} rpm, φ = ${metrics.phi.toFixed(3)} (requerido 0.46–0.51), D/d = ${metrics.ratioDd.toFixed(1)} (requerido 12–16).`;
+        }
+      } else if (num === 3) {
+        const condBase = Math.abs(state.Hn - 250) < 1 && Math.abs(state.D - 1.20) < 0.01;
+        const PkW = metrics.Peje / 1000.0;
+        const condPerf = PkW >= 500.0 && metrics.eta >= 89.0 && metrics.ratioDd >= 11.0;
+        if (condBase && condPerf) {
+          passed = true;
+          msg = `¡Reto 3 superado! Has logrado P_eje = ${PkW.toFixed(1)} kW con eficiencia η_h = ${metrics.eta.toFixed(1)}% y relación D/d = ${metrics.ratioDd.toFixed(1)} > 11, evitando interferencia de chorro.`;
+        } else {
+          msg = `Aún falta ajustar el Reto 3. Actual: H_n = ${state.Hn} m, D = ${state.D.toFixed(2)} m, P_eje = ${PkW.toFixed(1)} kW (mín. 500 kW), η_h = ${metrics.eta.toFixed(1)}% (mín. 89%), D/d = ${metrics.ratioDd.toFixed(1)} (mín. 11).`;
+        }
+      }
+
+      if (passed) {
+        state.completedChallenges.add(num);
+        document.getElementById(`status-c${num}`).textContent = '✓ Completado';
+        document.getElementById(`status-c${num}`).className = 'text-xs font-bold text-emerald-700';
+        document.getElementById(`card-challenge-${num}`).classList.replace('border-slate-200', 'border-emerald-400');
+        fb.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+      } else {
+        fb.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-900');
+      }
+
+      fb.textContent = msg;
+      const count = state.completedChallenges.size;
+      document.getElementById('challenge-badge').textContent = `${count}/3`;
+      document.getElementById('challenges-progress-text').textContent = `${count} de 3 retos completados`;
+    }
+  </script>
+</body>
+</html>
